@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Experiment Manager — QuantLab{% endblock %}
+{% block page_title %}Experiment Manager{% endblock %}
+{% block page_subtitle %}<p>Track hypotheses, parameter modifications, conclusions, and baseline comparisons.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('experiments.create_experiment') }}" class="btn btn-primary">+ New Experiment</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <form method="get" action="{{ url_for('experiments.list_experiments') }}" class="filter-bar">
+      <input type="text" name="q" value="{{ filters.q }}" placeholder="Search experiments by ID, title, hypothesis, conclusion...">
+      <select name="strategy_id">
+        <option value="">All Strategies</option>
+        {% for s in strategies %}
+          <option value="{{ s.id }}" {% if filters.strategy_id == s.id %}selected{% endif %}>{{ s.code }} — {{ s.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+      <label class="checkbox-row">
+        <input type="checkbox" name="archived" value="1" {% if filters.archived %}checked{% endif %}>
+        Archived
+      </label>
+      <button type="submit" class="btn btn-secondary">Apply</button>
+      {% if filters.q or filters.status or filters.strategy_id or filters.archived %}
+        <a href="{{ url_for('experiments.list_experiments') }}" class="btn btn-secondary">Reset</a>
+      {% endif %}
+    </form>
+
+    {% if experiments %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Experiment</th>
+              <th>Strategy</th>
+              <th>Role</th>
+              <th>Params</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in experiments %}
+              <tr class="{% if e.is_archived %}row-archived{% endif %}">
+                <td><span class="badge-code">{{ e.code }}</span></td>
+                <td>
+                  <a href="{{ url_for('experiments.detail_experiment', experiment_id=e.id) }}"><strong>{{ e.title }}</strong></a>
+                  {% if e.hypothesis %}
+                    <div class="text-muted text-sm">{{ e.hypothesis[:80] }}{% if e.hypothesis|length > 80 %}&hellip;{% endif %}</div>
+                  {% endif %}
+                </td>
+                <td><a href="{{ url_for('strategies.detail_strategy', strategy_id=e.strategy.id) }}" class="text-sm">{{ e.strategy.code }} {{ e.strategy.name }}</a></td>
+                <td>{% if e.is_baseline %}<span class="badge status-APPROVED">Baseline</span>{% else %}<span class="text-muted text-sm">Variant</span>{% endif %}</td>
+                <td class="text-sm">{{ e.parameters|length }}</td>
+                <td><span class="badge status-{{ e.status }}">{{ e.status }}</span></td>
+                <td>
+                  <div class="flex-gap">
+                    <a href="{{ url_for('experiments.edit_experiment', experiment_id=e.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                    <form method="post" action="{{ url_for('experiments.toggle_archive', experiment_id=e.id) }}" style="margin:0;">
+                      <button type="submit" class="btn btn-sm {% if e.is_archived %}btn-secondary{% else %}btn-danger{% endif %}">
+                        {% if e.is_archived %}Restore{% else %}Archive{% endif %}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No experiments found.</p>
+        <a href="{{ url_for('experiments.create_experiment') }}" class="btn btn-primary">+ Create Experiment</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

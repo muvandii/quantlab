@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QuantLab{% endblock %} — Quantitative Research</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark">QL</span>
+        <div>
+          <span class="brand-name">QuantLab</span>
+          <span class="brand-sub">Research Management</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section">MVP Workspace</div>
+        <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if active_nav == 'dashboard' %}active{% endif %}">
+          Dashboard
+        </a>
+        <a href="{{ url_for('strategies.list_strategies') }}" class="nav-link {% if active_nav == 'strategies' %}active{% endif %}">
+          Strategy Library
+        </a>
+        <a href="{{ url_for('strategies.create_strategy') }}" class="nav-link {% if active_nav == 'new_strategy' %}active{% endif %}">
+          + Add Strategy
+        </a>
+        <a href="{{ url_for('experiments.list_experiments') }}" class="nav-link {% if active_nav == 'experiments' %}active{% endif %}">
+          Experiment Manager
+        </a>
+
+        <div class="nav-section">Phase 2 · Testing</div>
+        <a href="{{ url_for('backtests.list_backtests') }}" class="nav-link {% if active_nav == 'backtests' %}active{% endif %}">
+          Backtest Manager
+        </a>
+        <a href="{{ url_for('analytics.index') }}" class="nav-link {% if active_nav == 'analytics' %}active{% endif %}">
+          Analytics &amp; Compare
+        </a>
+
+        <div class="nav-section">Phase 3 · Knowledge</div>
+        <a href="{{ url_for('journal.index') }}" class="nav-link {% if active_nav == 'journal' %}active{% endif %}">
+          Research Journal
+        </a>
+        <a href="{{ url_for('resources.index') }}" class="nav-link {% if active_nav == 'resources' %}active{% endif %}">
+          Code &amp; Resources
+        </a>
+        <a href="{{ url_for('settings.index') }}" class="nav-link {% if active_nav == 'settings' %}active{% endif %}">
+          Settings &amp; Data
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        QuantLab v{{ app_version }} · Local-first
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="flex-gap">
+          <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle menu">&#9776;</button>
+          <div class="page-title-group">
+            <h1>{% block page_title %}QuantLab{% endblock %}</h1>
+            {% block page_subtitle %}{% endblock %}
+          </div>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}{% endblock %}
+        </div>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, message in messages %}
+                <div class="flash flash-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

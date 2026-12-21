@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Research Journal — QuantLab{% endblock %}
+{% block page_title %}Research Journal{% endblock %}
+{% block page_subtitle %}<p>Log observations, lessons learned, and open research questions across strategies.</p>{% endblock %}
+
+{% block content %}
+  <div class="detail-grid">
+    <div>
+      <section class="card mb-3">
+        <form method="get" action="{{ url_for('journal.index') }}" class="filter-bar">
+          <input type="text" name="q" value="{{ filters.q }}" placeholder="Search journal entries...">
+          <select name="type">
+            <option value="">All Types</option>
+            {% for t in note_types %}
+              <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+          <select name="strategy_id">
+            <option value="">All Strategies</option>
+            {% for s in strategies %}
+              <option value="{{ s.id }}" {% if filters.strategy_id == s.id %}selected{% endif %}>{{ s.code }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-secondary">Apply</button>
+        </form>
+
+        {% if notes %}
+          <div class="item-list">
+            {% for n in notes %}
+              <div class="item-card">
+                <div class="item-card-header">
+                  <div class="flex-gap">
+                    <span class="badge diff-unchanged">{{ n.note_type }}</span>
+                    <strong>{{ n.title }}</strong>
+                    {% if n.strategy %}
+                      <a href="{{ url_for('strategies.detail_strategy', strategy_id=n.strategy.id) }}" class="badge-code">{{ n.strategy.code }}</a>
+                    {% endif %}
+                    {% if n.experiment %}
+                      <a href="{{ url_for('experiments.detail_experiment', experiment_id=n.experiment.id) }}" class="badge-code">{{ n.experiment.code }}</a>
+                    {% endif %}
+                  </div>
+                  <div class="flex-gap">
+                    <span class="text-muted text-sm">{{ n.created_at.strftime('%Y-%m-%d') }}</span>
+                    <form method="post" action="{{ url_for('journal.delete_note', note_id=n.id) }}" style="margin:0;">
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </div>
+                <p style="white-space: pre-wrap;">{{ n.content }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <p>No journal entries found.</p>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="card-header"><h2>New Journal Entry</h2></div>
+        <form method="post" action="{{ url_for('journal.create_note') }}">
+          <div class="form-group mb-3">
+            <label for="title">Title</label>
+            <input type="text" id="title" name="title" placeholder="e.g. Regime sensitivity finding" required>
+          </div>
+          <div class="form-group mb-3">
+            <label for="note_type">Note Type</label>
+            <select id="note_type" name="note_type">
+              {% for t in note_types %}
+                <option value="{{ t }}">{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group mb-3">
+            <label for="strategy_id">Link Strategy <span class="text-muted text-sm">(optional)</span></label>
+            <select id="strategy_id" name="strategy_id">
+              <option value="">General (none)</option>
+              {% for s in strategies %}
+                <option value="{{ s.id }}">{{ s.code }} — {{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group mb-3">
+            <label for="experiment_id">Link Experiment <span class="text-muted text-sm">(optional)</span></label>
+            <select id="experiment_id" name="experiment_id">
+              <option value="">None</option>
+              {% for e in experiments %}
+                <option value="{{ e.id }}">{{ e.code }} — {{ e.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group mb-3">
+            <label for="content">Content *</label>
+            <textarea id="content" name="content" style="min-height: 140px;" placeholder="Write your observation, question, or lesson learned..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Entry</button>
+        </form>
+      </section>
+    </div>
+  </div>
+{% endblock %}

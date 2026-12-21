@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — QuantLab{% endblock %}
+{% block page_title %}Research Dashboard{% endblock %}
+{% block page_subtitle %}<p>Overview of strategies, lifecycle progress, and active experiments.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('experiments.create_experiment') }}" class="btn btn-secondary">+ New Experiment</a>
+  <a href="{{ url_for('strategies.create_strategy') }}" class="btn btn-primary">+ Add Strategy</a>
+{% endblock %}
+
+{% block content %}
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Strategies</div>
+      <div class="stat-value">{{ stats.total_strategies }}</div>
+      <div class="stat-sub">{{ stats.archived_strategies }} archived</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Experiments</div>
+      <div class="stat-value">{{ stats.total_experiments }}</div>
+      <div class="stat-sub">Active investigations</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Backtests</div>
+      <div class="stat-value">{{ stats.total_backtests }}</div>
+      <div class="stat-sub">Phase 2 integration ready</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Approved</div>
+      <div class="stat-value">{{ stats.status_counts.get('APPROVED', 0) }}</div>
+      <div class="stat-sub">Passed research criteria</div>
+    </div>
+  </section>
+
+  <section class="card mb-3">
+    <div class="card-header">
+      <h2>Strategies by Lifecycle Status</h2>
+      <a href="{{ url_for('strategies.list_strategies') }}" class="text-sm">View all &rarr;</a>
+    </div>
+    <div class="status-bars">
+      {% for st in statuses %}
+        <a href="{{ url_for('strategies.list_strategies', status=st) }}" class="status-bar-item" style="color: inherit; text-decoration: none;">
+          <span class="badge status-{{ st }}">{{ st }}</span>
+          <div class="count">{{ stats.status_counts.get(st, 0) }}</div>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="two-col">
+    <div class="card">
+      <div class="card-header">
+        <h2>Recently Modified Strategies</h2>
+        <a href="{{ url_for('strategies.list_strategies') }}" class="text-sm">Library &rarr;</a>
+      </div>
+      {% if stats.recent_strategies %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for s in stats.recent_strategies %}
+                <tr>
+                  <td><span class="badge-code">{{ s.code }}</span></td>
+                  <td><a href="{{ url_for('strategies.detail_strategy', strategy_id=s.id) }}"><strong>{{ s.name }}</strong></a></td>
+                  <td><span class="badge status-{{ s.status }}">{{ s.status }}</span></td>
+                  <td class="text-muted text-sm">{{ s.updated_at.strftime('%Y-%m-%d') }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p>No strategies recorded yet.</p>
+          <a href="{{ url_for('strategies.create_strategy') }}" class="btn btn-primary btn-sm">+ Register First Strategy</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Recent Experiments</h2>
+        <a href="{{ url_for('experiments.list_experiments') }}" class="text-sm">Manager &rarr;</a>
+      </div>
+      {% if stats.recent_experiments %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Strategy</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in stats.recent_experiments %}
+                <tr>
+                  <td><span class="badge-code">{{ e.code }}</span></td>
+                  <td><a href="{{ url_for('experiments.detail_experiment', experiment_id=e.id) }}"><strong>{{ e.title }}</strong></a></td>
+                  <td><a href="{{ url_for('strategies.detail_strategy', strategy_id=e.strategy.id) }}" class="text-sm">{{ e.strategy.code }}</a></td>
+                  <td><span class="badge status-{{ e.status }}">{{ e.status }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p>No experiments logged yet.</p>
+          <a href="{{ url_for('experiments.create_experiment') }}" class="btn btn-secondary btn-sm">+ Create Experiment</a>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}

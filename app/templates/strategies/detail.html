@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}{{ strategy.code }} {{ strategy.name }} — QuantLab{% endblock %}
+{% block page_title %}{{ strategy.code }} — {{ strategy.name }}{% endblock %}
+{% block page_subtitle %}
+  <p>
+    <span class="badge status-{{ strategy.status }}">{{ strategy.status }}</span>
+    {% if strategy.is_archived %}<span class="badge diff-unchanged">Archived</span>{% endif %}
+    · {{ strategy.strategy_type }}
+  </p>
+{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('experiments.create_experiment', strategy_id=strategy.id) }}" class="btn btn-primary">+ New Experiment</a>
+  <a href="{{ url_for('strategies.edit_strategy', strategy_id=strategy.id) }}" class="btn btn-secondary">Edit</a>
+  <form method="post" action="{{ url_for('strategies.toggle_archive', strategy_id=strategy.id) }}" style="margin:0;">
+    <button type="submit" class="btn {% if strategy.is_archived %}btn-secondary{% else %}btn-danger{% endif %}">
+      {% if strategy.is_archived %}Restore{% else %}Archive{% endif %}
+    </button>
+  </form>
+{% endblock %}
+
+{% block content %}
+  <div class="detail-grid">
+    <div>
+      <section class="card mb-3">
+        <div class="card-header"><h2>Overview &amp; Hypothesis</h2></div>
+        <p style="margin-top:0;">{{ strategy.summary or 'No summary recorded yet.' }}</p>
+        {% if strategy.hypothesis %}
+          <div class="item-card mt-2">
+            <div class="text-sm text-muted" style="font-weight:700; text-transform:uppercase; margin-bottom:4px;">Core Hypothesis</div>
+            <p>{{ strategy.hypothesis }}</p>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="card mb-3">
+        <div class="card-header">
+          <h2>Trading Rules ({{ strategy.rules|length }})</h2>
+        </div>
+        {% if strategy.rules %}
+          <div class="item-list mb-3">
+            {% for r in strategy.rules %}
+              <div class="item-card">
+                <div class="item-card-header">
+                  <div class="flex-gap">
+                    <span class="badge rule-{{ r.rule_type }}">{{ r.rule_type }}</span>
+                    <strong>{{ r.title or 'Rule' }}</strong>
+                  </div>
+                  <form method="post" action="{{ url_for('strategies.delete_rule', strategy_id=strategy.id, rule_id=r.id) }}" style="margin:0;">
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                  </form>
+                </div>
+                <p>{{ r.description }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted text-sm mb-3">No trading rules documented yet. Add your first rule below.</p>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('strategies.add_rule', strategy_id=strategy.id) }}" class="item-card">
+          <div class="text-sm" style="font-weight:700; margin-bottom:8px;">Add Trading Rule</div>
+          <div class="form-grid">
+            <select name="rule_type">
+              {% for rt in rule_types %}
+                <option value="{{ rt }}">{{ rt }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="title" placeholder="Short title (e.g. Stop Loss)">
+            <textarea name="description" class="form-group full" style="grid-column: 1 / -1; min-height: 68px;" placeholder="Exact rule condition..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-secondary btn-sm mt-2">+ Add Rule</button>
+        </form>
+      </section>
+
+      <section class="card mb-3">
+        <div class="card-header">
+          <h2>Experiments ({{ strategy.experiments|length }})</h2>
+          <a href="{{ url_for('experiments.create_experiment', strategy_id=strategy.id) }}" class="btn btn-primary btn-sm">+ New Experiment</a>
+        </div>
+        {% if strategy.experiments %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Status</th>
+                  <th>Params</th>
+                  <th>Role</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for e in strategy.experiments %}
+                  <tr class="{% if e.is_archived %}row-archived{% endif %}">
+                    <td><span class="badge-code">{{ e.code }}</span></td>
+                    <td><a href="{{ url_for('experiments.detail_experiment', experiment_id=e.id) }}"><strong>{{ e.title }}</strong></a></td>
+                    <td><span class="badge status-{{ e.status }}">{{ e.status }}</span></td>
+                    <td class="text-sm">{{ e.parameters|length }}</td>
+                    <td>{% if e.is_baseline %}<span class="badge status-APPROVED">Baseline</span>{% else %}<span class="text-muted text-sm">Variant</span>{% endif %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <p>No experiments created for this strategy yet.</p>
+            <a href="{{ url_for('experiments.create_experiment', strategy_id=strategy.id) }}" class="btn btn-primary btn-sm">+ Create First Experiment</a>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div>
+      <section class="card mb-3">
+        <div class="card-header"><h2>Metadata</h2></div>
+        <dl class="meta-list">
+          <dt>Strategy ID</dt><dd class="mono">{{ strategy.code }}</dd>
+          <dt>Type</dt><dd>{{ strategy.strategy_type }}</dd>
+          <dt>Instruments</dt><dd class="mono">{{ strategy.instruments or '—' }}</dd>
+          <dt>Timeframes</dt><dd class="mono">{{ strategy.timeframes or '—' }}</dd>
+          <dt>Created</dt><dd>{{ strategy.created_at.strftime('%Y-%m-%d') }}</dd>
+          <dt>Updated</dt><dd>{{ strategy.updated_at.strftime('%Y-%m-%d') }}</dd>
+        </dl>
+      </section>
+
+      <section class="card mb-3">
+        <div class="card-header"><h2>Sources ({{ strategy.sources|length }})</h2></div>
+        {% if strategy.sources %}
+          <div class="item-list mb-3">
+            {% for src in strategy.sources %}
+              <div class="item-card">
+                <div class="item-card-header">
+                  <strong>{{ src.title }}</strong>
+                  <span class="badge diff-unchanged">{{ src.source_type }}</span>
+                </div>
+                {% if src.author %}<div class="text-sm text-muted">{{ src.author }}</div>{% endif %}
+                {% if src.url %}<div class="text-sm mt-2"><a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.url }}</a></div>{% endif %}
+                {% if src.notes %}<p class="mt-2">{{ src.notes }}</p>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <form method="post" action="{{ url_for('strategies.add_source', strategy_id=strategy.id) }}" class="item-card">
+          <div class="text-sm" style="font-weight:700; margin-bottom:8px;">Add Source</div>
+          <div class="form-group mb-3">
+            <input type="text" name="title" placeholder="Title" required>
+          </div>
+          <div class="form-group mb-3">
+            <select name="source_type">
+              {% for st in source_types %}
+                <option value="{{ st }}">{{ st }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group mb-3">
+            <input type="text" name="author" placeholder="Author">
+          </div>
+          <div class="form-group mb-3">
+            <input type="url" name="url" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <input type="text" name="notes" placeholder="Notes">
+          </div>
+          <button type="submit" class="btn btn-secondary btn-sm mt-2">+ Add Source</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h2>Research Notes ({{ strategy.notes|length }})</h2></div>
+        {% if strategy.notes %}
+          <div class="item-list mb-3">
+            {% for n in strategy.notes %}
+              <div class="item-card">
+                <div class="item-card-header">
+                  <strong>{{ n.title }}</strong>
+                  <span class="text-muted text-sm">{{ n.created_at.strftime('%Y-%m-%d') }}</span>
+                </div>
+                <p>{{ n.content }}</p>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <form method="post" action="{{ url_for('strategies.add_note', strategy_id=strategy.id) }}" class="item-card">
+          <div class="text-sm" style="font-weight:700; margin-bottom:8px;">Add Observation</div>
+          <div class="form-group mb-3">
+            <input type="text" name="title" placeholder="Note title">
+          </div>
+          <div class="form-group">
+            <textarea name="content" style="min-height:70px;" placeholder="Observation, question, or lesson learned..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-secondary btn-sm mt-2">+ Add Note</button>
+        </form>
+      </section>
+    </div>
+  </div>
+{% endblock %}

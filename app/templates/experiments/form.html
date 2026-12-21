@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% set is_edit = experiment is not none %}
+{% block title %}{% if is_edit %}Edit {{ experiment.code }}{% else %}New Experiment{% endif %} — QuantLab{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Experiment {{ experiment.code }}{% else %}Create New Experiment{% endif %}{% endblock %}
+{% block page_subtitle %}<p>Record the hypothesis, changed parameters, and conclusion for reproducibility.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('experiments.detail_experiment', experiment_id=experiment.id) if is_edit else url_for('experiments.list_experiments') }}" class="btn btn-secondary">Cancel</a>
+{% endblock %}
+
+{% block content %}
+  <form method="post" class="card">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="code">Experiment ID</label>
+        <input type="text" id="code" name="code" class="mono" value="{{ experiment.code if is_edit else suggested_code }}" {% if is_edit %}readonly{% endif %}>
+      </div>
+      <div class="form-group">
+        <label for="strategy_id">Strategy *</label>
+        <select id="strategy_id" name="strategy_id" {% if is_edit %}disabled{% endif %} required>
+          <option value="">Select strategy...</option>
+          {% for s in strategies %}
+            <option value="{{ s.id }}" {% if preselected_strategy_id == s.id %}selected{% endif %}>{{ s.code }} — {{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full">
+        <label for="title">Experiment Title *</label>
+        <input type="text" id="title" name="title" value="{{ experiment.title if is_edit else '' }}" placeholder="e.g. Add 200 EMA Trend Filter" required>
+      </div>
+      <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if (is_edit and experiment.status == st) or (not is_edit and st == 'PLANNED') %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="justify-content: flex-end;">
+        <label class="checkbox-row" style="margin-bottom: 10px;">
+          <input type="checkbox" name="is_baseline" {% if is_edit and experiment.is_baseline %}checked{% endif %}>
+          Mark as Baseline Experiment for this Strategy
+        </label>
+      </div>
+      <div class="form-group full">
+        <label for="hypothesis">Hypothesis</label>
+        <textarea id="hypothesis" name="hypothesis" placeholder="What outcome do you expect from this experiment and why?">{{ experiment.hypothesis if is_edit else '' }}</textarea>
+      </div>
+      <div class="form-group full">
+        <label for="changes_description">Changes from Baseline</label>
+        <textarea id="changes_description" name="changes_description" placeholder="Describe the rules or parameters modified compared to the baseline...">{{ experiment.changes_description if is_edit else '' }}</textarea>
+      </div>
+      <div class="form-group full">
+        <label for="conclusion">Conclusion / Findings</label>
+        <textarea id="conclusion" name="conclusion" placeholder="Document what you learned so unsuccessful experiments are not lost...">{{ experiment.conclusion if is_edit else '' }}</textarea>
+      </div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+    <div class="card-header">
+      <h2>Parameters</h2>
+      <button type="button" id="add-param-row" class="btn btn-secondary btn-sm">+ Add Parameter</button>
+    </div>
+    <div id="params-container">
+      {% if is_edit and experiment.parameters %}
+        {% for p in experiment.parameters %}
+          <div class="param-row">
+            <input type="text" name="param_name[]" value="{{ p.name }}" placeholder="Parameter">
+            <input type="text" name="param_value[]" value="{{ p.value }}" placeholder="Value">
+            <input type="text" name="param_desc[]" value="{{ p.description }}" placeholder="Optional note">
+            <button type="button" class="btn btn-danger btn-sm remove-row">Remove</button>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="param-row">
+          <input type="text" name="param_name[]" placeholder="Parameter (e.g. lookback)">
+          <input type="text" name="param_value[]" placeholder="Value (e.g. 20)">
+          <input type="text" name="param_desc[]" placeholder="Optional note">
+          <button type="button" class="btn btn-danger btn-sm remove-row">Remove</button>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="flex-gap mt-4">
+      <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Experiment{% endif %}</button>
+      <a href="{{ url_for('experiments.detail_experiment', experiment_id=experiment.id) if is_edit else url_for('experiments.list_experiments') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

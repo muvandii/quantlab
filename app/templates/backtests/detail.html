@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Backtest #{{ backtest.id }} — QuantLab{% endblock %}
+{% block page_title %}Backtest #{{ backtest.id }} — {{ backtest.instrument }} {{ backtest.timeframe }}{% endblock %}
+{% block page_subtitle %}
+  <p>
+    Strategy: <a href="{{ url_for('strategies.detail_strategy', strategy_id=backtest.experiment.strategy.id) }}">{{ backtest.experiment.strategy.code }} {{ backtest.experiment.strategy.name }}</a>
+    · Experiment: <a href="{{ url_for('experiments.detail_experiment', experiment_id=backtest.experiment.id) }}">{{ backtest.experiment.code }}</a>
+  </p>
+{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('analytics.index', ids=[backtest.id]) }}" class="btn btn-secondary">Open in Analytics</a>
+  <form method="post" action="{{ url_for('backtests.delete_backtest', backtest_id=backtest.id) }}" style="margin:0;">
+    <button type="submit" class="btn btn-danger">Delete</button>
+  </form>
+{% endblock %}
+
+{% block content %}
+  {% if backtest.metrics %}
+    <section class="stats-grid">
+      {% for m in backtest.metrics %}
+        <div class="stat-card">
+          <div class="stat-label">{{ m.name }}</div>
+          <div class="stat-value" style="font-size: 24px;">
+            {{ m.value }}{{ m.unit }}
+          </div>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  <div class="detail-grid mb-3">
+    <section class="card">
+      <div class="card-header"><h2>Equity Curve</h2></div>
+      {% if equity_curve %}
+        <div id="equity-chart" style="height: 300px;"></div>
+      {% else %}
+        <p class="text-muted text-sm">No equity curve JSON attached to this backtest run.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2>Run Details</h2></div>
+      <dl class="meta-list">
+        <dt>Instrument</dt><dd class="mono">{{ backtest.instrument }}</dd>
+        <dt>Timeframe</dt><dd class="mono">{{ backtest.timeframe }}</dd>
+        <dt>Period</dt>
+        <dd>
+          {% if backtest.start_date and backtest.end_date %}
+            {{ backtest.start_date.strftime('%Y-%m-%d') }} &rarr; {{ backtest.end_date.strftime('%Y-%m-%d') }}
+          {% else %}—{% endif %}
+        </dd>
+        <dt>Initial Capital</dt><dd>${{ '%.2f'|format(backtest.initial_capital or 0) }}</dd>
+        <dt>Trades</dt><dd>{{ backtest.trade_count if backtest.trade_count is not none else '—' }}</dd>
+        <dt>Recorded</dt><dd>{{ backtest.created_at.strftime('%Y-%m-%d') }}</dd>
+      </dl>
+      {% if backtest.notes %}
+        <div class="item-card mt-3">
+          <div class="text-sm text-muted" style="font-weight:700; margin-bottom:4px;">Notes</div>
+          <p>{{ backtest.notes }}</p>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if drawdown_series %}
+    <section class="card mb-3">
+      <div class="card-header"><h2>Drawdown (%)</h2></div>
+      <div id="drawdown-chart" style="height: 220px;"></div>
+    </section>
+  {% endif %}
+
+  {% if trades %}
+    <section class="card">
+      <div class="card-header"><h2>Trade Log ({{ trades|length }})</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Entry</th>
+              <th>Exit</th>
+              <th>Side</th>
+              <th>Return %</th>
+              <th>PnL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in trades %}
+              <tr>
+                <td class="mono text-sm">{{ t.get('entry_date', '—') }}</td>
+                <td class="mono text-sm">{{ t.get('exit_date', '—') }}</td>
+                <td><span class="badge {% if t.get('side') == 'LONG' %}rule-ENTRY{% else %}rule-EXIT{% endif %}">{{ t.get('side', '—') }}</span></td>
+                <td class="mono">{{ t.get('return_pct', '—') }}%</td>
+                <td class="mono">{{ t.get('pnl', '—') }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if equity_curve %}
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <script>
+      const eqData = {{ equity_curve|tojson }};
+      const ddData = {{ drawdown_series|tojson }};
+      if (window.Plotly && eqData.length) {
+        Plotly.newPlot("equity-chart", [{
+          x: eqData.map(p => p.date),
+          y: eqData.map(p => p.equity),
+          type: "scatter",
+          mode: "lines",
+          line: { color: "#2563eb", width: 2.5 },
+          fill: "tozeroy",
+          fillcolor: "rgba(37, 99, 235, 0.08)",
+          name: "Equity"
+        }], {
+          margin: { t: 10, r: 20, b: 40, l: 60 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          yaxis: { title: "Equity ($)" }
+        }, { responsive: true });
+      }
+      if (window.Plotly && ddData.length) {
+        Plotly.newPlot("drawdown-chart", [{
+          x: ddData.map(p => p.date),
+          y: ddData.map(p => p.drawdown),
+          type: "scatter",
+          mode: "lines",
+          line: { color: "#dc2626", width: 2 },
+          fill: "tozeroy",
+          fillcolor: "rgba(220, 38, 38, 0.12)",
+          name: "Drawdown %"
+        }], {
+          margin: { t: 10, r: 20, b: 40, l: 60 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          yaxis: { title: "Drawdown (%)" }
+        }, { responsive: true });
+      }
+    </script>
+  {% endif %}
+{% endblock %}

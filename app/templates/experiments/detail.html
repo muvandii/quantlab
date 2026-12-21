@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}{{ experiment.code }} {{ experiment.title }} — QuantLab{% endblock %}
+{% block page_title %}{{ experiment.code }} — {{ experiment.title }}{% endblock %}
+{% block page_subtitle %}
+  <p>
+    <span class="badge status-{{ experiment.status }}">{{ experiment.status }}</span>
+    {% if experiment.is_baseline %}<span class="badge status-APPROVED">Baseline</span>{% endif %}
+    {% if experiment.is_archived %}<span class="badge diff-unchanged">Archived</span>{% endif %}
+    · Strategy: <a href="{{ url_for('strategies.detail_strategy', strategy_id=experiment.strategy.id) }}">{{ experiment.strategy.code }} {{ experiment.strategy.name }}</a>
+  </p>
+{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('experiments.edit_experiment', experiment_id=experiment.id) }}" class="btn btn-secondary">Edit</a>
+  <form method="post" action="{{ url_for('experiments.toggle_archive', experiment_id=experiment.id) }}" style="margin:0;">
+    <button type="submit" class="btn {% if experiment.is_archived %}btn-secondary{% else %}btn-danger{% endif %}">
+      {% if experiment.is_archived %}Restore{% else %}Archive{% endif %}
+    </button>
+  </form>
+{% endblock %}
+
+{% block content %}
+  <div class="detail-grid">
+    <div>
+      <section class="card mb-3">
+        <div class="card-header"><h2>Hypothesis &amp; Changes</h2></div>
+        <div class="item-list">
+          <div class="item-card">
+            <div class="text-sm text-muted" style="font-weight:700; text-transform:uppercase; margin-bottom:4px;">Hypothesis</div>
+            <p>{{ experiment.hypothesis or 'No hypothesis recorded.' }}</p>
+          </div>
+          <div class="item-card">
+            <div class="text-sm text-muted" style="font-weight:700; text-transform:uppercase; margin-bottom:4px;">Changes Description</div>
+            <p>{{ experiment.changes_description or 'No changes described.' }}</p>
+          </div>
+          <div class="item-card">
+            <div class="text-sm text-muted" style="font-weight:700; text-transform:uppercase; margin-bottom:4px;">Conclusion / Findings</div>
+            <p>{{ experiment.conclusion or 'No conclusion recorded yet.' }}</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card mb-3">
+        <div class="card-header">
+          <h2>Parameters ({{ experiment.parameters|length }})</h2>
+        </div>
+        {% if experiment.parameters %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Value</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for p in experiment.parameters %}
+                  <tr>
+                    <td class="mono"><strong>{{ p.name }}</strong></td>
+                    <td class="mono">{{ p.value }}</td>
+                    <td class="text-muted text-sm">{{ p.description or '—' }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted text-sm">No parameters recorded for this experiment.</p>
+        {% endif %}
+      </section>
+
+      {% if baseline %}
+        <section class="card">
+          <div class="card-header">
+            <h2>Comparison vs Baseline (<a href="{{ url_for('experiments.detail_experiment', experiment_id=baseline.id) }}">{{ baseline.code }}</a>)</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Baseline ({{ baseline.code }})</th>
+                  <th>This Experiment ({{ experiment.code }})</th>
+                  <th>Diff</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in param_diffs %}
+                  <tr>
+                    <td class="mono"><strong>{{ d.name }}</strong></td>
+                    <td class="mono">{{ d.baseline_value }}</td>
+                    <td class="mono">{{ d.experiment_value }}</td>
+                    <td><span class="badge diff-{{ d.change }}">{{ d.change }}</span></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <div>
+      <section class="card mb-3">
+        <div class="card-header"><h2>Experiment Info</h2></div>
+        <dl class="meta-list">
+          <dt>Experiment ID</dt><dd class="mono">{{ experiment.code }}</dd>
+          <dt>Strategy</dt><dd><a href="{{ url_for('strategies.detail_strategy', strategy_id=experiment.strategy.id) }}">{{ experiment.strategy.code }}</a></dd>
+          <dt>Role</dt><dd>{% if experiment.is_baseline %}Baseline{% else %}Variant{% endif %}</dd>
+          <dt>Status</dt><dd>{{ experiment.status }}</dd>
+          <dt>Created</dt><dd>{{ experiment.created_at.strftime('%Y-%m-%d') }}</dd>
+          <dt>Updated</dt><dd>{{ experiment.updated_at.strftime('%Y-%m-%d') }}</dd>
+        </dl>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Backtests ({{ experiment.backtests|length }})</h2>
+          <a href="{{ url_for('backtests.create_backtest', experiment_id=experiment.id) }}" class="btn btn-primary btn-sm">+ Record Backtest</a>
+        </div>
+        {% if experiment.backtests %}
+          <div class="item-list">
+            {% for bt in experiment.backtests %}
+              <div class="item-card">
+                <div class="item-card-header">
+                  <a href="{{ url_for('backtests.detail_backtest', backtest_id=bt.id) }}"><strong>#{{ bt.id }} {{ bt.instrument }} {{ bt.timeframe }}</strong></a>
+                  <span class="text-sm text-muted">{{ bt.trade_count or 0 }} trades</span>
+                </div>
+                <div class="flex-gap text-sm">
+                  {% if bt.metric_value('Return') is not none %}
+                    <span>Return: <strong>{{ bt.metric_value('Return') }}%</strong></span>
+                  {% endif %}
+                  {% if bt.metric_value('Max Drawdown') is not none %}
+                    <span>DD: <strong>{{ bt.metric_value('Max Drawdown') }}%</strong></span>
+                  {% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-muted text-sm">No backtest runs recorded for this experiment yet.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}
