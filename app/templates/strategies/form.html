@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% set is_edit = strategy is not none %}
+{% block title %}{% if is_edit %}Edit {{ strategy.code }}{% else %}Add Strategy{% endif %} — QuantLab{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Strategy {{ strategy.code }}{% else %}Register New Strategy{% endif %}{% endblock %}
+{% block page_subtitle %}<p>Document the core hypothesis, metadata, source, and exact trading rules.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('strategies.detail_strategy', strategy_id=strategy.id) if is_edit else url_for('strategies.list_strategies') }}" class="btn btn-secondary">Cancel</a>
+{% endblock %}
+
+{% block content %}
+  <form method="post" class="card">
+    <div class="card-header">
+      <h2>Strategy Details</h2>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="code">Strategy ID</label>
+        <input type="text" id="code" name="code" class="mono" value="{{ strategy.code if is_edit else suggested_code }}" required>
+      </div>
+      <div class="form-group">
+        <label for="status">Lifecycle Status</label>
+        <select id="status" name="status">
+          {% for st in statuses %}
+            <option value="{{ st }}" {% if (is_edit and strategy.status == st) or (not is_edit and st == 'DISCOVERED') %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group full">
+        <label for="name">Strategy Name *</label>
+        <input type="text" id="name" name="name" value="{{ strategy.name if is_edit else '' }}" placeholder="e.g. Donchian Breakout" required>
+      </div>
+      <div class="form-group">
+        <label for="strategy_type">Strategy Type</label>
+        <select id="strategy_type" name="strategy_type">
+          {% for t in strategy_types %}
+            <option value="{{ t }}" {% if is_edit and strategy.strategy_type == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="timeframes">Timeframes</label>
+        <input type="text" id="timeframes" name="timeframes" value="{{ strategy.timeframes if is_edit else '' }}" placeholder="e.g. H1, H4, D1">
+      </div>
+      <div class="form-group full">
+        <label for="instruments">Instruments</label>
+        <input type="text" id="instruments" name="instruments" value="{{ strategy.instruments if is_edit else '' }}" placeholder="e.g. EURUSD, XAUUSD, SPY">
+      </div>
+      <div class="form-group full">
+        <label for="summary">Summary</label>
+        <textarea id="summary" name="summary" placeholder="Short overview of the strategy logic and market edge...">{{ strategy.summary if is_edit else '' }}</textarea>
+      </div>
+      <div class="form-group full">
+        <label for="hypothesis">Core Hypothesis</label>
+        <textarea id="hypothesis" name="hypothesis" placeholder="Why should this strategy work? What market inefficiency does it capture?">{{ strategy.hypothesis if is_edit else '' }}</textarea>
+      </div>
+    </div>
+
+    {% if not is_edit %}
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+      <div class="card-header">
+        <h2>Original Source <span class="text-muted text-sm">(optional)</span></h2>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="source_title">Source Title</label>
+          <input type="text" id="source_title" name="source_title" placeholder="e.g. Way of the Turtle">
+        </div>
+        <div class="form-group">
+          <label for="source_type">Source Type</label>
+          <select id="source_type" name="source_type">
+            {% for st in source_types %}
+              <option value="{{ st }}">{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="source_author">Author / Creator</label>
+          <input type="text" id="source_author" name="source_author" placeholder="e.g. Curtis Faith">
+        </div>
+        <div class="form-group">
+          <label for="source_url">URL</label>
+          <input type="url" id="source_url" name="source_url" placeholder="https://...">
+        </div>
+        <div class="form-group full">
+          <label for="source_notes">Source Notes</label>
+          <input type="text" id="source_notes" name="source_notes" placeholder="Chapter, page, or adaptation note">
+        </div>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+      <div class="card-header">
+        <h2>Initial Trading Rules <span class="text-muted text-sm">(optional)</span></h2>
+        <button type="button" id="add-rule-row" class="btn btn-secondary btn-sm">+ Add Rule</button>
+      </div>
+      <div id="rules-container">
+        <div class="dynamic-row">
+          <select name="rule_type[]">
+            {% for rt in rule_types %}
+              <option value="{{ rt }}" {% if rt == 'ENTRY' %}selected{% endif %}>{{ rt }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="rule_title[]" placeholder="Short title (e.g. Long Entry)">
+          <input type="text" name="rule_description[]" placeholder="Exact entry condition...">
+          <button type="button" class="btn btn-danger btn-sm remove-row">Remove</button>
+        </div>
+        <div class="dynamic-row">
+          <select name="rule_type[]">
+            {% for rt in rule_types %}
+              <option value="{{ rt }}" {% if rt == 'EXIT' %}selected{% endif %}>{{ rt }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="rule_title[]" placeholder="Short title (e.g. Exit)">
+          <input type="text" name="rule_description[]" placeholder="Exact exit condition...">
+          <button type="button" class="btn btn-danger btn-sm remove-row">Remove</button>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="flex-gap mt-4">
+      <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Strategy{% endif %}</button>
+      <a href="{{ url_for('strategies.detail_strategy', strategy_id=strategy.id) if is_edit else url_for('strategies.list_strategies') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

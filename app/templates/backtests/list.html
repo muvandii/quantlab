@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Backtest Manager — QuantLab{% endblock %}
+{% block page_title %}Backtest Manager{% endblock %}
+{% block page_subtitle %}<p>Store backtesting runs, import <code>backtesting.py</code> statistics, and inspect equity curves.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('analytics.index') }}" class="btn btn-secondary">Compare Results</a>
+  <a href="{{ url_for('backtests.create_backtest') }}" class="btn btn-primary">+ Record Backtest</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <form method="get" action="{{ url_for('backtests.list_backtests') }}" class="filter-bar">
+      <input type="text" name="instrument" value="{{ filters.instrument }}" placeholder="Filter by instrument (e.g. EURUSD)...">
+      <select name="strategy_id">
+        <option value="">All Strategies</option>
+        {% for s in strategies %}
+          <option value="{{ s.id }}" {% if filters.strategy_id == s.id %}selected{% endif %}>{{ s.code }} — {{ s.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="experiment_id">
+        <option value="">All Experiments</option>
+        {% for e in experiments %}
+          <option value="{{ e.id }}" {% if filters.experiment_id == e.id %}selected{% endif %}>{{ e.code }} — {{ e.title }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary">Apply</button>
+      {% if filters.strategy_id or filters.experiment_id or filters.instrument %}
+        <a href="{{ url_for('backtests.list_backtests') }}" class="btn btn-secondary">Reset</a>
+      {% endif %}
+    </form>
+
+    {% if backtests %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>Strategy / Experiment</th>
+              <th>Instrument</th>
+              <th>TF</th>
+              <th>Period</th>
+              <th>Trades</th>
+              <th>Return</th>
+              <th>Max DD</th>
+              <th>Sharpe</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bt in backtests %}
+              <tr>
+                <td><a href="{{ url_for('backtests.detail_backtest', backtest_id=bt.id) }}" class="badge-code">#{{ bt.id }}</a></td>
+                <td>
+                  <a href="{{ url_for('strategies.detail_strategy', strategy_id=bt.experiment.strategy.id) }}" class="text-sm">{{ bt.experiment.strategy.code }}</a>
+                  /
+                  <a href="{{ url_for('experiments.detail_experiment', experiment_id=bt.experiment.id) }}"><strong>{{ bt.experiment.code }}</strong></a>
+                </td>
+                <td class="mono">{{ bt.instrument }}</td>
+                <td class="mono">{{ bt.timeframe }}</td>
+                <td class="text-sm text-muted">
+                  {% if bt.start_date and bt.end_date %}
+                    {{ bt.start_date.strftime('%Y-%m-%d') }} &rarr; {{ bt.end_date.strftime('%Y-%m-%d') }}
+                  {% else %}—{% endif %}
+                </td>
+                <td>{{ bt.trade_count if bt.trade_count is not none else '—' }}</td>
+                <td>
+                  {% set ret = bt.metric_value('Return') %}
+                  {% if ret is not none %}
+                    <strong style="color: {% if ret >= 0 %}var(--success){% else %}var(--danger){% endif %};">{{ ret }}%</strong>
+                  {% else %}—{% endif %}
+                </td>
+                <td>
+                  {% set dd = bt.metric_value('Max Drawdown') %}
+                  {% if dd is not none %}{{ dd }}%{% else %}—{% endif %}
+                </td>
+                <td>
+                  {% set sr = bt.metric_value('Sharpe Ratio') %}
+                  {% if sr is not none %}{{ sr }}{% else %}—{% endif %}
+                </td>
+                <td>
+                  <div class="flex-gap">
+                    <a href="{{ url_for('backtests.detail_backtest', backtest_id=bt.id) }}" class="btn btn-secondary btn-sm">View</a>
+                    <form method="post" action="{{ url_for('backtests.delete_backtest', backtest_id=bt.id) }}" style="margin:0;">
+                      <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No backtest runs recorded yet.</p>
+        <a href="{{ url_for('backtests.create_backtest') }}" class="btn btn-primary">+ Record First Backtest</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

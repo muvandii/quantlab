@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Settings &amp; Data Management — QuantLab{% endblock %}
+{% block page_title %}Settings &amp; Data Management{% endblock %}
+{% block page_subtitle %}<p>Database backups, CSV exports, data validation, and application info.</p>{% endblock %}
+
+{% block content %}
+  <section class="two-col">
+    <div class="card">
+      <div class="card-header"><h2>Database Backup &amp; CSV Export</h2></div>
+      <p class="text-muted text-sm" style="margin-top:0;">
+        Your research data is stored locally in <code>instance/quantlab.db</code>. Download backups or export tables to CSV at any time.
+      </p>
+      <div class="flex-gap mt-3">
+        <a href="{{ url_for('settings.download_db') }}" class="btn btn-primary">Download SQLite Backup (.db)</a>
+      </div>
+      <div class="flex-gap mt-3">
+        <a href="{{ url_for('settings.export_strategies_csv') }}" class="btn btn-secondary btn-sm">Export Strategies CSV</a>
+        <a href="{{ url_for('settings.export_experiments_csv') }}" class="btn btn-secondary btn-sm">Export Experiments CSV</a>
+        <a href="{{ url_for('settings.export_backtests_csv') }}" class="btn btn-secondary btn-sm">Export Backtests CSV</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>Application &amp; Database Summary</h2></div>
+      <dl class="meta-list">
+        <dt>Application</dt><dd>QuantLab v{{ app_version }}</dd>
+        <dt>Storage</dt><dd>Local SQLite (<code>instance/quantlab.db</code>)</dd>
+        {% for label, count in counts.items() %}
+          <dt>{{ label }}</dt><dd><strong>{{ count }}</strong></dd>
+        {% endfor %}
+      </dl>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2>Data Validation Check</h2></div>
+    <div class="item-list">
+      <div class="item-card">
+        <div class="item-card-header">
+          <strong>Strategies without trading rules</strong>
+          <span class="badge {% if validation.strategies_without_rules %}status-IMPLEMENTED{% else %}status-APPROVED{% endif %}">
+            {{ validation.strategies_without_rules|length }}
+          </span>
+        </div>
+        <p>{{ validation.strategies_without_rules|join(', ') if validation.strategies_without_rules else 'All active strategies have at least one trading rule.' }}</p>
+      </div>
+      <div class="item-card">
+        <div class="item-card-header">
+          <strong>Strategies without core hypothesis</strong>
+          <span class="badge {% if validation.strategies_without_hypothesis %}status-IMPLEMENTED{% else %}status-APPROVED{% endif %}">
+            {{ validation.strategies_without_hypothesis|length }}
+          </span>
+        </div>
+        <p>{{ validation.strategies_without_hypothesis|join(', ') if validation.strategies_without_hypothesis else 'All active strategies have a documented hypothesis.' }}</p>
+      </div>
+      <div class="item-card">
+        <div class="item-card-header">
+          <strong>Completed experiments without conclusion</strong>
+          <span class="badge {% if validation.experiments_without_conclusion %}status-IMPLEMENTED{% else %}status-APPROVED{% endif %}">
+            {{ validation.experiments_without_conclusion|length }}
+          </span>
+        </div>
+        <p>{{ validation.experiments_without_conclusion|join(', ') if validation.experiments_without_conclusion else 'All completed experiments have recorded conclusions.' }}</p>
+      </div>
+    </div>
+  </section>
+{% endblock %}

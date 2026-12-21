@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Strategy Library — QuantLab{% endblock %}
+{% block page_title %}Strategy Library{% endblock %}
+{% block page_subtitle %}<p>Central database of discovered strategies, rules, and research status.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('strategies.create_strategy') }}" class="btn btn-primary">+ Add Strategy</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card">
+    <form method="get" action="{{ url_for('strategies.list_strategies') }}" class="filter-bar">
+      <input type="text" name="q" value="{{ filters.q }}" placeholder="Search by ID, name, instrument, timeframe, hypothesis...">
+      <select name="status">
+        <option value="">All Statuses</option>
+        {% for st in statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+      <select name="type">
+        <option value="">All Types</option>
+        {% for t in strategy_types %}
+          <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+      <select name="sort">
+        <option value="updated_desc" {% if filters.sort == 'updated_desc' %}selected{% endif %}>Recently Updated</option>
+        <option value="created_desc" {% if filters.sort == 'created_desc' %}selected{% endif %}>Newest First</option>
+        <option value="code_asc" {% if filters.sort == 'code_asc' %}selected{% endif %}>ID (A–Z)</option>
+        <option value="name_asc" {% if filters.sort == 'name_asc' %}selected{% endif %}>Name (A–Z)</option>
+        <option value="status_asc" {% if filters.sort == 'status_asc' %}selected{% endif %}>Status</option>
+      </select>
+      <label class="checkbox-row">
+        <input type="checkbox" name="archived" value="1" {% if filters.archived %}checked{% endif %}>
+        Archived
+      </label>
+      <button type="submit" class="btn btn-secondary">Apply</button>
+      {% if filters.q or filters.status or filters.type or filters.archived %}
+        <a href="{{ url_for('strategies.list_strategies') }}" class="btn btn-secondary">Reset</a>
+      {% endif %}
+    </form>
+
+    {% if strategies %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Strategy</th>
+              <th>Type</th>
+              <th>Instruments</th>
+              <th>Timeframes</th>
+              <th>Status</th>
+              <th>Experiments</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in strategies %}
+              <tr class="{% if s.is_archived %}row-archived{% endif %}">
+                <td><span class="badge-code">{{ s.code }}</span></td>
+                <td>
+                  <a href="{{ url_for('strategies.detail_strategy', strategy_id=s.id) }}"><strong>{{ s.name }}</strong></a>
+                  {% if s.is_archived %}
+                    <span class="badge diff-unchanged">Archived</span>
+                  {% endif %}
+                  {% if s.summary %}
+                    <div class="text-muted text-sm">{{ s.summary[:80] }}{% if s.summary|length > 80 %}&hellip;{% endif %}</div>
+                  {% endif %}
+                </td>
+                <td class="text-sm">{{ s.strategy_type }}</td>
+                <td class="text-sm mono">{{ s.instruments or '—' }}</td>
+                <td class="text-sm mono">{{ s.timeframes or '—' }}</td>
+                <td><span class="badge status-{{ s.status }}">{{ s.status }}</span></td>
+                <td class="text-sm">{{ s.experiments|length }}</td>
+                <td>
+                  <div class="flex-gap">
+                    <a href="{{ url_for('strategies.edit_strategy', strategy_id=s.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                    <form method="post" action="{{ url_for('strategies.toggle_archive', strategy_id=s.id) }}" style="margin:0;">
+                      <button type="submit" class="btn btn-sm {% if s.is_archived %}btn-secondary{% else %}btn-danger{% endif %}">
+                        {% if s.is_archived %}Restore{% else %}Archive{% endif %}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <p>No strategies matched your criteria.</p>
+        <a href="{{ url_for('strategies.create_strategy') }}" class="btn btn-primary">+ Add Strategy</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

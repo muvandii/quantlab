@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Analytics &amp; Comparison — QuantLab{% endblock %}
+{% block page_title %}Analytics &amp; Comparison{% endblock %}
+{% block page_subtitle %}<p>Compare equity curves, drawdowns, and core statistics across backtest runs.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('backtests.create_backtest') }}" class="btn btn-primary">+ Record Backtest</a>
+{% endblock %}
+
+{% block content %}
+  <section class="card mb-3">
+    <form method="get" action="{{ url_for('analytics.index') }}" class="filter-bar">
+      <select name="strategy_id">
+        <option value="">All Strategies</option>
+        {% for s in strategies %}
+          <option value="{{ s.id }}" {% if filters.strategy_id == s.id %}selected{% endif %}>{{ s.code }} — {{ s.name }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="instrument" value="{{ filters.instrument }}" placeholder="Instrument (e.g. EURUSD)">
+      <button type="submit" class="btn btn-secondary">Filter</button>
+    </form>
+
+    {% if all_backtests %}
+      <form method="get" action="{{ url_for('analytics.index') }}">
+        <div class="text-sm text-muted" style="font-weight: 700; margin-bottom: 8px;">Select runs to compare:</div>
+        <div class="flex-gap mb-3">
+          {% for bt in all_backtests %}
+            <label class="checkbox-row item-card" style="padding: 8px 12px; cursor: pointer;">
+              <input type="checkbox" name="ids" value="{{ bt.id }}" {% if bt.id in selected_ids %}checked{% endif %}>
+              <span>#{{ bt.id }} {{ bt.experiment.strategy.code }}/{{ bt.experiment.code }} ({{ bt.instrument }} {{ bt.timeframe }})</span>
+            </label>
+          {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Update Comparison</button>
+      </form>
+    {% else %}
+      <div class="empty-state">
+        <p>No backtests available to compare yet.</p>
+        <a href="{{ url_for('backtests.create_backtest') }}" class="btn btn-primary btn-sm">+ Record First Backtest</a>
+      </div>
+    {% endif %}
+  </section>
+
+  {% if compared %}
+    <section class="card mb-3">
+      <div class="card-header"><h2>Side-by-Side Metrics</h2></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Run</th>
+              <th>Instrument</th>
+              <th>TF</th>
+              <th>Trades</th>
+              <th>Return</th>
+              <th>Max DD</th>
+              <th>Win Rate</th>
+              <th>Profit Factor</th>
+              <th>Sharpe</th>
+              <th>Expectancy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bt in compared %}
+              <tr>
+                <td><a href="{{ url_for('backtests.detail_backtest', backtest_id=bt.id) }}"><strong>#{{ bt.id }} {{ bt.experiment.code }}</strong></a></td>
+                <td class="mono">{{ bt.instrument }}</td>
+                <td class="mono">{{ bt.timeframe }}</td>
+                <td>{{ bt.trade_count if bt.trade_count is not none else '—' }}</td>
+                <td><strong>{{ bt.metric_value('Return') if bt.metric_value('Return') is not none else '—' }}%</strong></td>
+                <td>{{ bt.metric_value('Max Drawdown') if bt.metric_value('Max Drawdown') is not none else '—' }}%</td>
+                <td>{{ bt.metric_value('Win Rate') if bt.metric_value('Win Rate') is not none else '—' }}%</td>
+                <td>{{ bt.metric_value('Profit Factor') if bt.metric_value('Profit Factor') is not none else '—' }}</td>
+                <td>{{ bt.metric_value('Sharpe Ratio') if bt.metric_value('Sharpe Ratio') is not none else '—' }}</td>
+                <td>{{ bt.metric_value('Expectancy') if bt.metric_value('Expectancy') is not none else '—' }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="two-col">
+      <div class="card">
+        <div class="card-header"><h2>Normalized Return (%)</h2></div>
+        <div id="compare-equity-chart" style="height: 300px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h2>Drawdown Comparison (%)</h2></div>
+        <div id="compare-drawdown-chart" style="height: 300px;"></div>
+      </div>
+    </section>
+
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <script>
+      const payload = {{ chart_payload|tojson }};
+      if (window.Plotly && payload.equity_series.length) {
+        const eqTraces = payload.equity_series.map(s => ({
+          x: s.dates,
+          y: s.normalized,
+          type: "scatter",
+          mode: "lines",
+          name: s.label,
+          line: { width: 2.5 }
+        }));
+        Plotly.newPlot("compare-equity-chart", eqTraces, {
+          margin: { t: 10, r: 10, b: 40, l: 50 },
+          legend: { orientation: "h", y: -0.25 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          yaxis: { title: "Return (%)" }
+        }, { responsive: true });
+
+        const ddTraces = payload.drawdown_series.map(s => ({
+          x: s.dates,
+          y: s.drawdown,
+          type: "scatter",
+          mode: "lines",
+          name: s.label,
+          line: { width: 2 }
+        }));
+        Plotly.newPlot("compare-drawdown-chart", ddTraces, {
+          margin: { t: 10, r: 10, b: 40, l: 50 },
+          legend: { orientation: "h", y: -0.25 },
+          paper_bgcolor: "transparent",
+          plot_bgcolor: "transparent",
+          yaxis: { title: "Drawdown (%)" }
+        }, { responsive: true });
+      }
+    </script>
+  {% endif %}
+{% endblock %}

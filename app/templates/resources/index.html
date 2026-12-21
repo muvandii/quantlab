@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Code &amp; Resource Library — QuantLab{% endblock %}
+{% block page_title %}Code &amp; Resource Library{% endblock %}
+{% block page_subtitle %}<p>Reusable indicators, risk functions, Python snippets, papers, and references.</p>{% endblock %}
+
+{% block content %}
+  <div class="detail-grid">
+    <div>
+      <section class="card">
+        <form method="get" action="{{ url_for('resources.index') }}" class="filter-bar">
+          <input type="text" name="q" value="{{ filters.q }}" placeholder="Search resources by title, tag, or code...">
+          <select name="type">
+            <option value="">All Types</option>
+            {% for t in resource_types %}
+              <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-secondary">Apply</button>
+        </form>
+
+        {% if resources %}
+          <div class="item-list">
+            {% for r in resources %}
+              <div class="item-card">
+                <div class="item-card-header">
+                  <div class="flex-gap">
+                    <span class="badge status-DISCOVERED">{{ r.resource_type }}</span>
+                    <strong>{{ r.title }}</strong>
+                  </div>
+                  <form method="post" action="{{ url_for('resources.delete_resource', resource_id=r.id) }}" style="margin:0;">
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                  </form>
+                </div>
+                {% if r.tags %}<div class="text-sm text-muted mb-3">Tags: {{ r.tags }}</div>{% endif %}
+                {% if r.url %}<div class="text-sm mb-3"><a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.url }}</a></div>{% endif %}
+                {% if r.notes %}<p class="mb-3">{{ r.notes }}</p>{% endif %}
+                {% if r.code_snippet %}
+                  <pre style="background:#0f172a; color:#e2e8f0; padding:12px; border-radius:6px; overflow-x:auto; font-size:12px; margin:0;"><code>{{ r.code_snippet }}</code></pre>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <p>No resources saved yet. Add a Python snippet, paper, or GitHub repo on the right.</p>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <div class="card-header"><h2>Add Resource</h2></div>
+        <form method="post" action="{{ url_for('resources.create_resource') }}">
+          <div class="form-group mb-3">
+            <label for="title">Title *</label>
+            <input type="text" id="title" name="title" placeholder="e.g. ATR Position Sizer" required>
+          </div>
+          <div class="form-group mb-3">
+            <label for="resource_type">Type</label>
+            <select id="resource_type" name="resource_type">
+              {% for t in resource_types %}
+                <option value="{{ t }}">{{ t }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group mb-3">
+            <label for="url">URL <span class="text-muted text-sm">(optional)</span></label>
+            <input type="url" id="url" name="url" placeholder="https://...">
+          </div>
+          <div class="form-group mb-3">
+            <label for="tags">Tags</label>
+            <input type="text" id="tags" name="tags" placeholder="e.g. risk, atr, python">
+          </div>
+          <div class="form-group mb-3">
+            <label for="code_snippet">Code Snippet <span class="text-muted text-sm">(optional)</span></label>
+            <textarea id="code_snippet" name="code_snippet" class="mono" style="min-height: 110px;" placeholder="def atr_position_size(...):"></textarea>
+          </div>
+          <div class="form-group mb-3">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" style="min-height: 70px;" placeholder="Usage notes or key takeaways..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Resource</button>
+        </form>
+      </section>
+    </div>
+  </div>
+{% endblock %}

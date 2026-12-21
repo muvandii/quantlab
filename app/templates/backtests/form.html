@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Record Backtest — QuantLab{% endblock %}
+{% block page_title %}Record Backtest Run{% endblock %}
+{% block page_subtitle %}<p>Link a backtest to an experiment and optionally import <code>backtesting.py</code> stats JSON.</p>{% endblock %}
+{% block topbar_actions %}
+  <a href="{{ url_for('backtests.list_backtests') }}" class="btn btn-secondary">Cancel</a>
+{% endblock %}
+
+{% block content %}
+  <form method="post" class="card">
+    <div class="form-grid">
+      <div class="form-group full">
+        <label for="experiment_id">Experiment *</label>
+        <select id="experiment_id" name="experiment_id" required>
+          <option value="">Select experiment...</option>
+          {% for e in experiments %}
+            <option value="{{ e.id }}" {% if preselected_experiment_id == e.id %}selected{% endif %}>
+              {{ e.strategy.code }} {{ e.strategy.name }} &rarr; {{ e.code }}: {{ e.title }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="instrument">Instrument *</label>
+        <input type="text" id="instrument" name="instrument" placeholder="e.g. EURUSD" required>
+      </div>
+      <div class="form-group">
+        <label for="timeframe">Timeframe *</label>
+        <input type="text" id="timeframe" name="timeframe" placeholder="e.g. H4, D1" required>
+      </div>
+      <div class="form-group">
+        <label for="start_date">Start Date</label>
+        <input type="text" id="start_date" name="start_date" placeholder="YYYY-MM-DD">
+      </div>
+      <div class="form-group">
+        <label for="end_date">End Date</label>
+        <input type="text" id="end_date" name="end_date" placeholder="YYYY-MM-DD">
+      </div>
+      <div class="form-group">
+        <label for="initial_capital">Initial Capital ($)</label>
+        <input type="number" step="0.01" id="initial_capital" name="initial_capital" value="10000">
+      </div>
+      <div class="form-group">
+        <label for="trade_count">Trade Count <span class="text-muted text-sm">(auto-filled if imported)</span></label>
+        <input type="number" id="trade_count" name="trade_count" placeholder="e.g. 48">
+      </div>
+      <div class="form-group full">
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" placeholder="Observations about data quality, slippage, commissions, or market regime..."></textarea>
+      </div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+    <div class="card-header">
+      <h2>Import <code>backtesting.py</code> Statistics <span class="text-muted text-sm">(optional)</span></h2>
+    </div>
+    <div class="form-group mb-3">
+      <label for="backtesting_py_stats">Paste JSON or Python dict from <code>stats.to_dict()</code></label>
+      <textarea id="backtesting_py_stats" name="backtesting_py_stats" class="mono" style="min-height: 110px;" placeholder='{"Return [%]": 29.4, "Max. Drawdown [%]": -3.17, "Win Rate [%]": 45.8, "Profit Factor": 1.62, "Sharpe Ratio": 1.18, "Expectancy [%]": 0.61, "# Trades": 48}'></textarea>
+    </div>
+
+    <div class="card-header">
+      <h2>Equity Curve &amp; Trade Log JSON <span class="text-muted text-sm">(optional, enables Plotly charts)</span></h2>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label for="equity_curve_json">Equity Curve JSON</label>
+        <textarea id="equity_curve_json" name="equity_curve_json" class="mono" style="min-height: 90px;" placeholder='[{"date": "2024-01-01", "equity": 10000}, {"date": "2024-02-01", "equity": 10450}]'></textarea>
+      </div>
+      <div class="form-group full">
+        <label for="trades_json">Trades JSON</label>
+        <textarea id="trades_json" name="trades_json" class="mono" style="min-height: 90px;" placeholder='[{"entry_date": "2024-01-05", "exit_date": "2024-01-12", "side": "LONG", "return_pct": 2.4, "pnl": 240.0}]'></textarea>
+      </div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid var(--border); margin: 24px 0;">
+    <div class="card-header">
+      <h2>Manual Metrics <span class="text-muted text-sm">(optional override)</span></h2>
+    </div>
+    <div class="param-row">
+      <input type="text" name="metric_name[]" placeholder="Metric (e.g. Return)">
+      <input type="text" name="metric_value[]" placeholder="Value (e.g. 24.5)">
+      <input type="text" name="metric_unit[]" placeholder="Unit (e.g. %)">
+      <span class="text-muted text-sm">Optional</span>
+    </div>
+    <div class="param-row">
+      <input type="text" name="metric_name[]" placeholder="Metric (e.g. Max Drawdown)">
+      <input type="text" name="metric_value[]" placeholder="Value (e.g. -5.2)">
+      <input type="text" name="metric_unit[]" placeholder="Unit (e.g. %)">
+      <span class="text-muted text-sm">Optional</span>
+    </div>
+
+    <div class="flex-gap mt-4">
+      <button type="submit" class="btn btn-primary">Save Backtest</button>
+      <a href="{{ url_for('backtests.list_backtests') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}
